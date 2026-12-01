@@ -160,6 +160,8 @@ input[type=number]{font-size:22px;font-weight:600;max-width:160px}
 .pend-actions{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:10px}
 .pend-actions.one{grid-template-columns:1fr}
 .pend-actions button{background:#fff}
+.pend{container-type:inline-size}
+@container (max-width:330px){.pend-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px}.pend-top .pend-text{grid-column:1/-1;grid-row:2}.pend-actions{grid-template-columns:1fr}}
 .conf{display:inline-flex;align-items:center;gap:7px}
 .conf-bars{display:inline-flex;gap:2px;align-items:flex-end;flex:none}
 .conf-bars i{width:4px;background:currentColor;opacity:.3;border-radius:1px;display:inline-block}
@@ -288,7 +290,7 @@ input[type=number]{font-size:22px;font-weight:600;max-width:160px}
 .lg{width:26px;height:17px;border-radius:3px;display:inline-block;background:#f6f3ea;flex:none}
 .lg.g{outline:2px solid var(--d-green);outline-offset:2px}
 .lg.a{outline:2px solid var(--d-amber);outline-offset:2px}
-.go{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+div.go{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
 fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 14px 10px;margin:14px 0}
 legend{font-weight:650;padding:0 6px}
 .lk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
@@ -349,7 +351,7 @@ summary{cursor:pointer;font-weight:600}
 @media (max-width:1000px){.work{grid-template-columns:1fr}.b-main{grid-template-columns:1fr}.big-num{font-size:84px}.cmp{grid-template-columns:1fr}}
 @media (max-width:560px){.opts{grid-template-columns:1fr 1fr}.cart{grid-template-columns:1fr}.card{padding:22px 18px}.lk{grid-template-columns:1fr 1fr}.lk>div{grid-column:1/-1}}
 @media (max-height:820px) and (min-width:1001px){.rq-done{display:none}.rq-text{font-size:17px;margin:3px 0 6px}.cart{gap:5px}.pk{min-height:46px}.pk-body{padding:4px 10px;gap:3px}.work .col:first-child>.panel{padding:9px 13px}}
-@media (prefers-reduced-motion:reduce){.cam-reading,.dark .pend.late,.askpk{animation:none}}
+@media (prefers-reduced-motion:reduce){.cam-reading,.dark .pend.late,.askpk,.nocard-note,.cam-nocard{animation:none}.nocard-note{box-shadow:0 0 0 4px rgba(229,72,77,.28)}.dark .pend.late{box-shadow:0 0 0 4px rgba(246,185,59,.35)}.dark .pend.c-sure.late{box-shadow:0 0 0 4px rgba(47,191,165,.35)}.dark .pend.c-unsure.late{box-shadow:0 0 0 4px rgba(232,201,58,.35)}.dark .pend.c-unread.late{box-shadow:0 0 0 4px rgba(239,90,95,.35)}}
 .b-acts{margin-left:auto;display:inline-flex;flex-wrap:wrap;gap:8px}
 .b-acts+.b-cam{margin-left:0}
 .b-btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12px;font-weight:650;border-radius:999px;padding:4px 11px;background:#18202b;border:1px solid #2b3646;color:#dbe3ee;cursor:pointer}
@@ -862,7 +864,7 @@ function setupHTML() {
   var spare = SPARE.map(function (r) { return linkRow(r, 0); }).join('');
   return '<div class="screen"><div class="card">' +
     '<p class="eyebrow">Facilitator setup</p><h1>Set up a session<span class="redesign-tag">Redesign</span></h1>' +
-    '<p class="muted">This version adds the two changes from the evaluation. A card the camera isn’t sure about hides its guess and asks for the number, and an opened packet that gets no card raises an alert after three seconds.</p>' +
+    '<p class="muted">This version adds four changes from the evaluation. A card the camera isn’t sure about hides its guess and asks for the number, and an opened packet that gets no card raises an alert after three seconds. Each card is colored by how sure the camera is, a room display shows the count on a wall screen, and a quiet chime sounds when a card has waited 20 seconds.</p>' +
     '<p class="muted">Every participant gets the same session, a short practice and then one scored run. Enter the participant ID and paste each link into the meeting chat when it’s time for that step.</p>' +
     '<label class="fld">Participant ID<input type="text" id="sPid" placeholder="P1" value="' + esc(setupVals.pid) + '" autocomplete="off"></label>' +
     '<fieldset><legend>Links for the session</legend>' + links + '</fieldset>' +
@@ -930,6 +932,7 @@ function coachHTML() {
   else if (need.length) tip = 'Click the <b>packet under the request</b> to open it' + (need.length > 1 ? ', then the next one' : '') + '.';
   else if (cam && S.packets.some(function (p) { return p.noCard && !reconcile().linked[p.id]; })) tip = 'A packet on the table has no card. Click the packet outlined in red in the camera picture to add it.';
   else if (cam && pendingList(S).some(function (e) { return e.conf === 'Medium'; })) tip = 'The camera isn’t sure about one packet. Click <b>Look at the label and pick 1 or 2</b>, then pick the number on the packet.';
+  else if (cam && pendingList(S).some(function (e) { return e.unreadable; })) tip = 'The camera can’t read one packet’s label. Click <b>Tell the board what it is</b>, then pick the number on the packet.';
   else if (cam && pendingList(S).length) tip = 'The camera saw a packet. Read the card on the board, then click <b>Correct</b> or <b>Not right</b>.';
   else if (!cam && S.packets.length && tallySum(S) < S.packets.reduce(function (a, p) { return a + p.n; }, 0)) tip = 'Now write it on the whiteboard. Click <b>+1</b>, or <b>+2</b> for a double-armed packet.';
   else tip = 'Nothing to do right now. The next request is coming.';
