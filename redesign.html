@@ -435,7 +435,7 @@ var SCEN = {
       { who: 'Scrub nurse', text: 'I need a 2-0 Vicryl and a 4-0 Monocryl.', items: ['v20', 'm40'] },
       { who: 'Surgeon', text: 'Closing now. I need a 4-0 Prolene double-armed, a 2-0 Silk, and a 0 Vicryl.', items: ['p40da', 's20', 'v0'], cam: { p40da: 'misread', s20: 'miss', v0: 'unreadable' }, pause: 7000 }
     ],
-    interrupt: { who: 'Anesthesia', text: 'Can you grab a warming blanket? We need it now.', walk: 'You leave the board to get it' }
+    interrupt: { who: 'Surgeon', text: 'This needle driver keeps slipping. Can you open a new laparoscopic needle driver?', walk: 'You leave the board to get one' }
   },
   s2: {
     label: 'Scenario 2', initial: 8,
@@ -864,7 +864,7 @@ function setupHTML() {
   var spare = SPARE.map(function (r) { return linkRow(r, 0); }).join('');
   return '<div class="screen"><div class="card">' +
     '<p class="eyebrow">Facilitator setup</p><h1>Set up a session<span class="redesign-tag">Redesign</span></h1>' +
-    '<p class="muted">This version adds four changes from the evaluation. A card the camera isn’t sure about hides its guess and asks for the number, and an opened packet that gets no card raises an alert after three seconds. Each card is colored by how sure the camera is, a room display shows the count on a wall screen, and a quiet chime sounds when a card has waited 20 seconds.</p>' +
+    '<p class="muted">This version adds four changes from the evaluation. A card the camera isn’t sure about hides its guess and asks for the number, and an opened packet that gets no card raises an alert after three seconds. Each card is colored by how sure the camera is, a room display shows the count on a wall screen, and a quiet chime sounds when a card has waited 20 seconds. It also keeps the less-sure flag on lines the nurse has answered, leaves the camera’s number off the correction screen, names the circulating nurse role in the intro, and uses a needle-driver request as the interruption.</p>' +
     '<p class="muted">Every participant gets the same session, a short practice and then one scored run. Enter the participant ID and paste each link into the meeting chat when it’s time for that step.</p>' +
     '<label class="fld">Participant ID<input type="text" id="sPid" placeholder="P1" value="' + esc(setupVals.pid) + '" autocomplete="off"></label>' +
     '<fieldset><legend>Links for the session</legend>' + links + '</fieldset>' +
@@ -906,8 +906,8 @@ function introHTML() {
   }
   return '<div class="screen"><div class="card">' +
     '<p class="eyebrow">' + esc(sc.label) + ' · ' + esc(MODES[S.mode].label) + '</p>' +
-    '<h1>You’re the nurse keeping the needle count</h1>' +
-    '<p>During surgery, every needle handed to the surgical team has to be counted so that none is left behind. Keeping that count is your job.</p>' +
+    '<h1>You’re the circulating nurse keeping the needle count</h1>' +
+    '<p>During surgery, every needle handed to the surgical team has to be counted so that none is left behind. As the circulating nurse, you don’t scrub in. You open the packets the scrub nurse and surgeon ask for, and keeping the count is your job.</p>' +
     '<ol class="steps">' + steps + '</ol>' +
     '<div class="callout">The suture names don’t matter. What matters is how many needles a packet holds. Most hold 1. A <b>double-armed</b> packet holds <b>2</b>.</div>' +
     '<p class="muted">Nothing is timed, so go at your own pace. Please think out loud as you go. We’re testing the design, not you.</p>' +
@@ -965,7 +965,7 @@ function sourceLabel(e) {
   if (e.identified) return 'Camera, named by you';
   return e.fixed ? 'Camera, fixed by you' : 'Camera';
 }
-function lessSure(e) { return e.source === 'camera' && e.conf === 'Medium' && !e.fixed && !e.edited; }
+function lessSure(e) { return e.source === 'camera' && e.conf === 'Medium'; }
 function packetOf(e) {
   if (e.packetId != null) return S.packets.filter(function (p) { return p.id === e.packetId; })[0] || null;
   var R = reconcile();
@@ -1447,7 +1447,7 @@ function modalHTML() {
     var e = findEntry(d, m.id);
     if (!e) { S.modal = null; return ''; }
     body = '<h2 id="dlgT">How many needles are in this packet?</h2>' +
-      lookHTML(e.trueItem || e.itemId, e.unreadable ? 'The camera couldn’t read the label, so you look at the packet yourself.' : (e.conf === 'Medium' && e.status === 'pending' ? 'Part of the label was covered for the camera. Look at the packet yourself and pick the number.' : 'The camera says <b>' + needlesWord(e.needles) + '</b>. You look at the packet yourself.')) + needlePick('fixpick') +
+      lookHTML(e.trueItem || e.itemId, e.unreadable ? 'The camera couldn’t read the label, so you look at the packet yourself.' : (e.conf === 'Medium' && e.status === 'pending' ? 'Part of the label was covered for the camera. Look at the packet yourself and pick the number.' : 'Look at the packet yourself and pick the number.')) + needlePick('fixpick') +
       '<div class="dlg-actions"><button class="ghost" data-act="close">Cancel</button><button data-act="reject" data-id="' + e.id + '">' + icon('x') + 'Nothing was opened, remove this card</button></div>';
   } else if (m.type === 'edit') {
     var ed = findEntry(S, m.id);
