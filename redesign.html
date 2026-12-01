@@ -864,7 +864,7 @@ function setupHTML() {
   var spare = SPARE.map(function (r) { return linkRow(r, 0); }).join('');
   return '<div class="screen"><div class="card">' +
     '<p class="eyebrow">Facilitator setup</p><h1>Set up a session<span class="redesign-tag">Redesign</span></h1>' +
-    '<p class="muted">This version adds four changes from the evaluation. A card the camera isn’t sure about hides its guess and asks for the number, and an opened packet that gets no card raises an alert after three seconds. Each card is colored by how sure the camera is, a room display shows the count on a wall screen, and a quiet chime sounds when a card has waited 20 seconds. It also keeps the less-sure flag on lines the nurse has answered, leaves the camera’s number off the correction screen, names the circulating nurse role in the intro, and uses a needle-driver request as the interruption.</p>' +
+    '<p class="muted">This version adds four main changes from the evaluation. A card the camera isn’t sure about hides its guess and asks for the number, and an opened packet that gets no card raises an alert after three seconds. Each card is colored by how sure the camera is, a room display shows the count on a wall screen, and a quiet chime sounds when a card has waited 20 seconds. It also keeps the less-sure flag on lines the nurse has answered, leaves the camera’s number off the correction screen, names the circulating nurse role in the intro, and uses a needle-driver request as the interruption.</p>' +
     '<p class="muted">Every participant gets the same session, a short practice and then one scored run. Enter the participant ID and paste each link into the meeting chat when it’s time for that step.</p>' +
     '<label class="fld">Participant ID<input type="text" id="sPid" placeholder="P1" value="' + esc(setupVals.pid) + '" autocomplete="off"></label>' +
     '<fieldset><legend>Links for the session</legend>' + links + '</fieldset>' +
@@ -898,7 +898,7 @@ function introHTML() {
   if (cam) {
     steps += '<li>A camera sees the packet and puts a card on the count board. Read the card. Click <b>Correct</b> if it’s right, or <b>Not right</b> to fix it.</li>' +
       '<li>The card’s color shows how sure the camera is. <b>Green</b> means it’s sure. <b>Yellow</b> means it isn’t sure, so look at the label and pick 1 or 2. <b>Red</b> means it can’t read the label, so tell the board what the packet is. A card left waiting for 20 seconds plays a quiet chime.</li>' +
-      '<li>The camera can be wrong or miss a packet, so the count is still yours. If an opened packet gets no card, the board warns you and outlines the packet in <b>red</b> in the camera picture. Click it to add it.</li>' +
+      '<li>The camera can be wrong or miss a packet, so the count is still yours. If an opened packet gets no card, the board warns you and outlines the packet in <b>red</b> in the camera picture. Click it to add it. Any packet with <b>no box</b> in the camera picture hasn’t been counted either.</li>' +
       '<li>When the nurse calls out a count, click <b>Start count check</b> to compare that count with the board.</li>';
   } else {
     steps += '<li>Write it on the <b>whiteboard</b> yourself. Click <b>+1</b>, or <b>+2</b> for a double-armed packet.</li>' +
@@ -910,7 +910,7 @@ function introHTML() {
     '<p>During surgery, every needle handed to the surgical team has to be counted so that none is left behind. As the circulating nurse, you don’t scrub in. You open the packets the scrub nurse and surgeon ask for, and keeping the count is your job.</p>' +
     '<ol class="steps">' + steps + '</ol>' +
     '<div class="callout">The suture names don’t matter. What matters is how many needles a packet holds. Most hold 1. A <b>double-armed</b> packet holds <b>2</b>.</div>' +
-    '<p class="muted">Nothing is timed, so go at your own pace. Please think out loud as you go. We’re testing the design, not you.</p>' +
+    '<p class="muted">There’s no time limit, so go at your own pace. Please think out loud as you go. We’re testing the design, not you.</p>' +
     '<div class="go"><button class="primary big" data-act="start">Start</button></div>' +
     '</div></div>';
 }
@@ -963,9 +963,10 @@ function requestsHTML() {
 function sourceLabel(e) {
   if (e.source === 'manual') return 'Added by you';
   if (e.identified) return 'Camera, named by you';
+  if (e.fixed && e.conf === 'Medium') return 'Camera, number picked by you';
   return e.fixed ? 'Camera, fixed by you' : 'Camera';
 }
-function lessSure(e) { return e.source === 'camera' && e.conf === 'Medium'; }
+function lessSure(e) { return e.source === 'camera' && e.conf === 'Medium' && !e.edited; }
 function packetOf(e) {
   if (e.packetId != null) return S.packets.filter(function (p) { return p.id === e.packetId; })[0] || null;
   var R = reconcile();
@@ -1505,7 +1506,7 @@ function countModalHTML(m) {
   var noBox = S.packets.filter(function (p) { return !R.linked[p.id] && p.cam !== 'reading' && !S.entries.some(function (x) { return x.status === 'pending' && x.packetId === p.id; }); }).length;
   var flagged = since.some(lessSure), how;
   if (plist.length) how = 'Start with the ' + plural(plist.length, 'card', 'cards') + ' still waiting on the board.';
-  else if (diff > 0 && noBox) how = '<b>' + noBox + ' ' + plural(noBox, 'packet', 'packets') + ' in the camera picture ' + plural(noBox, 'has', 'have') + ' no box</b>, so the board never counted ' + plural(noBox, 'it', 'them') + '. Click the packet to add it.';
+  else if (diff > 0 && noBox) how = '<b>' + noBox + ' ' + plural(noBox, 'packet', 'packets') + ' in the camera picture ' + plural(noBox, 'has', 'have') + ' no card</b>, so the board never counted ' + plural(noBox, 'it', 'them') + '. Click the packet to add it.';
   else if (diff > 0) how = 'Every packet has a box, so <b>one of these lines has too few needles</b>. Click a line to look at that packet again.' + (flagged ? ' Start with the one the camera was less sure about.' : '');
   else how = 'The board has ' + (-diff) + ' too many. <b>One of these lines has too many needles</b>, or was added twice. Click a line to look at that packet again.';
   return '<h2 id="dlgT">Count check</h2><div class="result bad">' + icon('alert') + '<span>It doesn’t match. The nurse counted <b>' + r.counted + '</b> and the board says <b>' + r.expected + '</b>' + (diff > 0 ? ', so the board is short by ' + diff : '') + '.</span></div>' +
